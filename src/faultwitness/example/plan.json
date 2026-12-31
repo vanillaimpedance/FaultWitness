@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "timeout": 5,
+  "files": [
+    "desk.py",
+    "tests/__init__.py",
+    "tests/test_desk.py"
+  ],
+  "cases": [
+    {
+      "id": "receipt",
+      "requirement": "Only a report from this run may be returned.",
+      "file": "desk.py",
+      "before": "    return report if report[\"run\"] == run else None",
+      "after": "    return report if report[\"run\"] else None",
+      "reach": "line",
+      "checks": [
+        {
+          "label": "weak",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_receipt_weak"
+          ],
+          "test": "tests.test_desk.Desk.test_receipt_weak",
+          "assertion": "        self.assertEqual(current[\"title\"], \"May\")"
+        },
+        {
+          "label": "strong",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_receipt_strong"
+          ],
+          "test": "tests.test_desk.Desk.test_receipt_strong",
+          "assertion": "        self.assertIsNone(stale)"
+        }
+      ]
+    },
+    {
+      "id": "cutoff",
+      "requirement": "A bulletin is visible only after both publication and receipt.",
+      "file": "desk.py",
+      "before": "    return published <= now and received <= now",
+      "after": "    return published <= now",
+      "reach": "line",
+      "checks": [
+        {
+          "label": "weak",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_cutoff_weak"
+          ],
+          "test": "tests.test_desk.Desk.test_cutoff_weak",
+          "assertion": "        self.assertIn(\"open\", seen)"
+        },
+        {
+          "label": "strong",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_cutoff_strong"
+          ],
+          "test": "tests.test_desk.Desk.test_cutoff_strong",
+          "assertion": "        self.assertEqual(history, [[\"open\"], [\"open\"], [\"open\"]])"
+        }
+      ]
+    },
+    {
+      "id": "sharing",
+      "requirement": "Sharing requires both permission and consent.",
+      "file": "desk.py",
+      "before": "    return permitted and consent",
+      "after": "    return permitted or consent",
+      "reach": "line",
+      "checks": [
+        {
+          "label": "weak",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_sharing_weak"
+          ],
+          "test": "tests.test_desk.Desk.test_sharing_weak",
+          "assertion": "        self.assertTrue(both)"
+        },
+        {
+          "label": "strong",
+          "command": [
+            "python",
+            "-m",
+            "unittest",
+            "tests.test_desk.Desk.test_sharing_strong"
+          ],
+          "test": "tests.test_desk.Desk.test_sharing_strong",
+          "assertion": "        self.assertEqual(table, [False, False, False, True])"
+        }
+      ]
+    }
+  ]
+}

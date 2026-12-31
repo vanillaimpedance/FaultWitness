@@ -1,0 +1,17 @@
+.local/
+.venv*/
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.coverage*
+*.log
+.env*
+demo/
+evidence*/
+*.whl
+*.tar.gz
+*.zip

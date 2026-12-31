@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "faultwitness"
+version = "0.1.0"
+description = "Check whether a specific unittest assertion catches a named fault"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+faultwitness = "faultwitness.cli:main"
+
+[tool.setuptools]
+packages = ["faultwitness"]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+faultwitness = ["example/*.json", "example/*.py", "example/tests/*.py"]
