@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from support import Workspace, read, sha
 
-from faultwitness.evidence import verify
+from faultwitness.evidence import schedule, verify
 from faultwitness.storage import encode
 
 
@@ -14,10 +14,68 @@ class Integrity(Workspace):
         with self.assertRaises((ValueError, OSError)):
             verify(str(self.out))
 
+    def test_compatible_bundle_versions(self):
+        self.expect("CAUGHT")
+        run = read(self.out / "run.json")
+        self.assertEqual(run["meta"]["version"], "0.1.1")
+        self.assertEqual(len(list(schedule(run))), 1)
+        run["meta"]["version"] = "0.1.0"
+        self.assertEqual(len(list(schedule(run))), 1)
+        for key, value in (("schema", True), ("python", "0.0.0")):
+            with self.subTest(key=key):
+                original = run["meta"][key]
+                run["meta"][key] = value
+                try:
+                    with self.assertRaisesRegex(ValueError, "wrong schema"):
+                        list(schedule(run))
+                finally:
+                    run["meta"][key] = original
+
+    def test_unknown_bundle_version(self):
+        self.expect("CAUGHT")
+        run = read(self.out / "run.json")
+        run["meta"]["version"] = "0.2.0"
+        with self.assertRaisesRegex(ValueError, "wrong schema"):
+            list(schedule(run))
+
     def test_receipt_identity(self):
         self.expect("CAUGHT")
         self.change("trial-0002.json", ["receipt", "request", "run_id"], "f" * 32)
         self.rejected()
+
+    def test_error_exit(self):
+        self.case["after"] = "    raise ImportError('missing backend')"
+        self.expect("RUNNER_ERROR")
+        name = "trial-0002.json"
+        self.assertEqual(read(self.out / name)["receipt"]["result"]["errors"], [self.check["test"]])
+        self.change(name, ["exit"], 0)
+        with self.assertRaisesRegex(ValueError, "exit disagrees with unittest"):
+            verify(str(self.out))
+
+    def test_exit_with_skipped_neighbor(self):
+        self.check["command"].append("tests.test_units.Units.test_neighbor")
+        with self.tests.open("a", encoding="utf-8") as file:
+            file.write("\n    def test_neighbor(self):\n        self.skipTest('not available')\n")
+        self.expect("INCONCLUSIVE")
+        for name, actual in (("trial-0001.json", 0), ("trial-0002.json", 1)):
+            with self.subTest(name=name):
+                self.assertEqual(read(self.out / name)["exit"], actual)
+                self.change(name, ["exit"], 1 - actual)
+                try:
+                    with self.assertRaisesRegex(ValueError, "exit disagrees with unittest"):
+                        verify(str(self.out))
+                finally:
+                    self.change(name, ["exit"], actual)
+
+    def test_expected_failure_and_unexpected_success(self):
+        code = self.tests.read_text(encoding="utf-8")
+        self.tests.write_text(
+            code.replace("    def test_count", "    @unittest.expectedFailure\n    def test_count"),
+            encoding="utf-8",
+        )
+        self.expect("INCONCLUSIVE")
+        self.assertEqual(read(self.out / "trial-0001.json")["exit"], 1)
+        self.assertEqual(read(self.out / "trial-0002.json")["exit"], 0)
 
     def test_stale(self):
         first = self.run_plan()

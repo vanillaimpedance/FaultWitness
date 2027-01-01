@@ -6,7 +6,7 @@ Use a fresh CPython 3.11+ environment. From the repository root, install from so
 
 ```sh
 python -m pip wheel --no-deps . --wheel-dir dist
-python -m pip install --no-index --no-deps dist/faultwitness-0.1.0-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/faultwitness-0.1.1-py3-none-any.whl
 python -m unittest discover -s tests -v
 python experiments/self_check.py
 ```

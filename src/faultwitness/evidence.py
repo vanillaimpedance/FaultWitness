@@ -59,8 +59,11 @@ def selected(plan, case_id, label):
 def schedule(run):
     """Regenerate every expected request from the frozen source, in plan order."""
     fields(run, "meta run_id config raw files hashes case label")
+    current = metadata()
+    compatible = (current, dict(current, version="0.1.0"))
     require(
-        run["meta"] == metadata() and re.fullmatch("[0-9a-f]{32}", run["run_id"]),
+        any(encode(run["meta"]) == encode(meta) for meta in compatible)
+        and re.fullmatch("[0-9a-f]{32}", run["run_id"]),
         "wrong schema, tool, CPython version or run id",
     )
     plan = parse(run["raw"])

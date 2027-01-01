@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Reject contradictory worker exit codes even when an error, skip or lost trace prevents a verdict. Valid inconclusive runs still verify.
+- Show how to catch an inclusive upper bound with one additional assertion.
+- Preserve verification of format 1 v0.1.0 evidence with the same CPython patch version, while rejecting contradictions and unknown versions. Link named installation artifact from both quickstarts.
+
 ## 0.1.0
 
 - Explicit JSON plans for requirement-specific, single-line Python faults.

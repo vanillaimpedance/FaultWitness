@@ -10,11 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 # Each tuple names an exact one-site edit and its independent regression test.
 FAULTS = [
     (
+        "accept incompatible evidence metadata",
+        "evidence.py",
+        'any(encode(run["meta"]) == encode(meta) for meta in compatible)',
+        "True",
+        "test_integrity.Integrity.test_unknown_bundle_version",
+    ),
+    (
         "accept a stale receipt",
         "verdicts.py",
         'same(receipt["request"], request)',
         "True",
         "test_integrity.Integrity.test_receipt_identity",
+    ),
+    (
+        "accept a successful exit on a unittest error",
+        "verdicts.py",
+        'require(code == int(failed), "exit disagrees with unittest")',
+        "pass",
+        "test_integrity.Integrity.test_error_exit",
     ),
     (
         "lose timeout",

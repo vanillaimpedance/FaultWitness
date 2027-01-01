@@ -90,11 +90,17 @@ def outcome(record, request):
         type(events) is list and all(any(same(e, a) for a in allowed) for e in events),
         "unrecognized trace event",
     )
-    if code not in (0, 1) or facts["errors"]:
+    if code not in (0, 1):
+        return "RUNNER_ERROR"
+    # Unsupported outcomes include both expected failures and unexpected
+    # successes. Their count alone cannot determine the process exit.
+    failed = bool(failures or facts["errors"])
+    if failed or not facts["unsupported"]:
+        require(code == int(failed), "exit disagrees with unittest")
+    if facts["errors"]:
         return "RUNNER_ERROR"
     if facts["unsupported"] or facts["skipped"] or not facts["trace_intact"]:
         return "INCONCLUSIVE"
-    require(code == int(bool(failures)), "exit disagrees with unittest")
     finished = facts["passed"] + [f["test"] for f in failures]
     if (
         sorted(finished) != sorted(ids)

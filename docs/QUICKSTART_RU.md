@@ -1,10 +1,10 @@
 # Быстрый старт
 
-Понадобится CPython 3.11 или новее. Возьмите wheel версии 0.1.0 и откройте PowerShell в папке с ним. В чистом окружении команды работают без интернета.
+Понадобится CPython 3.11 или новее. Скачайте на [GitHub Releases](https://github.com/vanillaimpedance/FaultWitness/releases) файл `faultwitness-0.1.1-py3-none-any.whl` и сверьте SHA-256 с контрольной суммой релиза. Откройте PowerShell в папке с ним. В чистом окружении команды работают без интернета.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps faultwitness-0.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps faultwitness-0.1.1-py3-none-any.whl
 .\.venv\Scripts\python.exe -m faultwitness init demo
 .\.venv\Scripts\python.exe -m faultwitness run demo --config plan.json --out evidence
 .\.venv\Scripts\python.exe -m faultwitness verify evidence
@@ -20,5 +20,7 @@ python -m venv .venv
 ```powershell
 .\.venv\Scripts\python.exe -m faultwitness run demo --config plan.json --label strong --out evidence-strong
 ```
+
+В [примере с абонементом](BOUNDARY.md) для интервала `[10, 12)` час 11 подходит обеим реализациям. В 12 доступ должен закончиться. Добавьте `self.assertFalse(active(12, 10, 12))` и сверьте место падения в обоих раундах. Сначала установите, на каком входе подмена действительно меняет ответ. Один `SURVIVED` этого не доказывает.
 
 Указывайте новую папку вывода при каждом запуске. Для своего проекта замените список файлов, подмену и конкретный вызов проверки по [описанию конфигурации](CONFIG.md). Поддерживаются синхронные тесты `unittest` со стандартной библиотекой. Применяйте только к доверенному коду. Папка с результатами содержит исходники и журналы. [Границы изоляции](../SECURITY.md).

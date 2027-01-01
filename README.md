@@ -2,16 +2,16 @@
 
 **Would this test catch a report from the wrong run?**
 
-A title check can pass even when the report belongs to yesterday's job. FaultWitness changes one line in a disposable copy and records whether the exact `unittest` assertion you chose catches that defect. It runs the original, the mutation and a fresh restored copy twice. You can check the evidence offline.
+A title check can pass even when the report belongs to yesterday's job. Add `self.assertIsNone(stale)` to check that the wrong run is rejected. FaultWitness changes one line in a disposable copy and records whether the exact `unittest` assertion you chose catches that defect. It runs the original, the mutation and a fresh restored copy twice. You can check the evidence offline.
 
 [По-русски](docs/QUICKSTART_RU.md) · [Write a plan](docs/CONFIG.md) · [Read a verdict](docs/VERDICTS.md) · [Experiments](docs/EXPERIMENTS.md) · [Security](SECURITY.md)
 
 ## Try it
 
-Use CPython 3.11+ in a fresh virtual environment. From a directory containing the v0.1.0 wheel, run each command separately. The demo deliberately exits **1** on the third command because three weak checks let faults through. Continue with `verify`.
+Use CPython 3.11+ in a fresh virtual environment. Download the wheel named `faultwitness-0.1.1-py3-none-any.whl` from [GitHub Releases](https://github.com/vanillaimpedance/FaultWitness/releases) and verify it against the release checksum. From a directory containing that wheel, run each command separately. The demo deliberately exits **1** on the third command because three weak checks let faults through. Continue with `verify`.
 
 ```sh
-python -m pip install --no-index --no-deps faultwitness-0.1.0-py3-none-any.whl
+python -m pip install --no-index --no-deps faultwitness-0.1.1-py3-none-any.whl
 python -m faultwitness init demo
 python -m faultwitness run demo --config plan.json --out evidence
 python -m faultwitness verify evidence
@@ -42,6 +42,8 @@ A red **baseline** is useful too. It exposes a problem before the edit and preve
 
 ## Use it on your code
 
+Try a [complete example with an exclusive upper bound](docs/BOUNDARY.md). Both rules accept hour 11. A single assertion at hour 12 catches an extra hour of access.
+
 Start from [the example plan](src/faultwitness/example/plan.json). Choose a trusted, standard-library-only project and list its inputs. Define a requirement, a unique whole-line replacement, a test ID and the exact assertion. Inspect `report.md` or `report.json`. The JSON names the observation files and includes the diff. `verify` reconstructs the plan and verdicts from the bundle without running the project.
 
 | `run` exit | Meaning |
@@ -63,4 +65,4 @@ The first adapter observes a physical line on the test thread and a direct asser
 
 ## Development
 
-[Contributing](CONTRIBUTING.md) covers tests, building and deliberately breaking the tool. Future work includes richer patch formats and other test adapters. Only the documented `unittest` path ships in 0.1.0. [MIT license](LICENSE).
+[Contributing](CONTRIBUTING.md) covers tests, building and deliberately breaking the tool. Future work includes richer patch formats and other test adapters. Only the documented `unittest` path is supported in 0.1.1. [MIT license](LICENSE).

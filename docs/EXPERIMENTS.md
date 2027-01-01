@@ -32,11 +32,12 @@ python experiments/self_check.py
 
 The suite includes failing and missing controls, skipped and empty tests, syntax errors, timeouts with descendants, misleading line numbers, nested assertions, altered bundles and repeated runs. One test injects an environment difference only on both restored phases. Another injects it just once. The former yields `RESTORE_FAIL` and the latter `INCONCLUSIVE`.
 
-The second command starts with five passing control tests. It changes a disposable copy of FaultWitness for each trial, then requires a failure from the designated regression test. It refuses to count an import or syntax error as a successful rejection. All five edits were detected on Windows, followed by five passing tests on fresh originals.
+The second command starts with six passing control tests. It changes a disposable copy of FaultWitness for each trial, then requires a failure from the designated regression test. It refuses to count an import or syntax error as a successful rejection. The last step reruns all six tests on fresh originals.
 
 | Deliberate change | Witness |
 | --- | --- |
 | Accept a stale receipt | `test_receipt_identity` |
+| Accept exit 0 despite a recorded unittest error | `test_error_exit` |
 | Misclassify timeouts | `test_timeout` |
 | Run unchanged bytes as the mutant | `test_exact` |
 | Give credit for hitting another line | `test_line_numbers_in_source` |
