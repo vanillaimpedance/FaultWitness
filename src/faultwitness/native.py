@@ -16,7 +16,14 @@ from pathlib import Path
 
 
 def pathkey(name):
-    return os.path.normcase(os.path.abspath(name))
+    absolute = os.path.abspath(name)
+    # Windows can supply an 8.3 alias for TEMP or an ancestor of the scratch
+    # tree. Python imports use resolved long paths in that case. Resolve the
+    # same filesystem path before identifying a source, without equating
+    # distinct files by basename or changing the frozen relative identity.
+    if os.name == "nt":
+        absolute = os.path.realpath(absolute)
+    return os.path.normcase(absolute)
 
 
 # This identity is independent of import spelling and absolute scratch paths.

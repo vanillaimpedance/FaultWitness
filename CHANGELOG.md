@@ -2,6 +2,7 @@
 
 ## 0.2.0b1 (public preview, based on the RC5 candidate)
 
+* Normalize Windows short/long path aliases before binding source identities.
 * Fix heuristic adapter selection using Python syntax; recognize legacy unittest suite factories instead of triggering on their names, while explicit pytest config remains authoritative.
 * Add explicit supported native framework arguments and observed, source-bound test identities with duplicate/incomplete inventory rejection. Preserve old format semantics for RC2/RC3/RC4 verification; old evidence does not establish new identity coverage.
 * Stop after a failed original control before mutation trials; report planned, attempted and unattempted counts separately.

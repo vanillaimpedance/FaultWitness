@@ -10,7 +10,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-from faultwitness.native import canonical_id, native_spec, validate_native_paths
+from faultwitness.native import canonical_id, native_spec, validate_native_paths, pathkey
 from faultwitness.phase import execute, libraries
 from faultwitness.project import inputs
 from faultwitness.protocol import validate, problem
@@ -56,6 +56,30 @@ def reference(files, adapter, argv):
 
 
 class SourceIdentity(unittest.TestCase):
+    def test_existing_paths_are_not_equated_by_basename(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            one = root / "one" / "test_example.py"
+            two = root / "two" / "test_example.py"
+            for path in (one, two):
+                path.parent.mkdir()
+                path.write_bytes(b"pass\n")
+            self.assertNotEqual(pathkey(one), pathkey(two))
+            self.assertEqual(pathkey(one), pathkey(one.resolve()))
+
+    @unittest.skipUnless(os.name == "nt", "Windows short path aliases")
+    def test_short_windows_path_has_same_source_identity(self):
+        import ctypes
+        with tempfile.TemporaryDirectory(prefix="faultwitness long source ") as d:
+            one = Path(d) / "test_example.py"
+            one.write_bytes(b"pass\n")
+            buffer = ctypes.create_unicode_buffer(32768)
+            length = ctypes.windll.kernel32.GetShortPathNameW(str(one), buffer, len(buffer))
+            if not length or length >= len(buffer) or os.path.normcase(buffer.value) == os.path.normcase(str(one)):
+                self.skipTest("8.3 aliases not enabled on this volume")
+            self.assertEqual(pathkey(one), pathkey(buffer.value))
+            self.assertEqual(pathkey(one), pathkey(one.resolve()))
+
     def test_roman_explicit_and_auto_same_physical_paths(self):
         req, _, facts = trace(ROMAN, "unittest", ["src/tests.py"])
         _, _, auto = trace(ROMAN, "unittest", None)
