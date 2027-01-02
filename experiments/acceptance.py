@@ -10,6 +10,11 @@ import sys
 import time
 from pathlib import Path
 
+# Reports include paths and test data outside the host console code page.
+# Keep the acceptance harness output UTF-8 rather than failing while logging.
+if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 assert "PYTHONPATH" not in os.environ
 dest = Path(sys.argv[1]).absolute()
 dest.mkdir()
