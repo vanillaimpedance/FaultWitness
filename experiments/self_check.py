@@ -47,8 +47,8 @@ FAULTS = [
     (
         "credit any executed line",
         "worker.py",
-        "and frame.f_lineno == self.line",
-        "and True",
+        "(self.line is None or frame.f_lineno == self.line)",
+        "True",
         "test_safety.Safety.test_line_numbers_in_source",
     ),
     (

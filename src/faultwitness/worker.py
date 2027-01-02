@@ -19,8 +19,10 @@ class Observation(unittest.TestResult):
         super().__init__()
         self.target = request["test"]
         self.site = request["site"]
-        self.source = filename(request["source"])
+        self.source = filename(request["source"]) if request["line"] is not None else None
+        self.sources = {filename(path): path for path in request.get("sources", [])}
         self.line = request["line"]
+        self.covered = set()
         self.test_file = filename(request["test_file"])
         self.test_code = self.active = None
         self.events = []
@@ -71,6 +73,10 @@ class Observation(unittest.TestResult):
                 and frame.f_locals.get("self") is self.active
             ):
                 self.events.append(["assert", self.site])
+            if self.line is None:
+                if filename(code.co_filename) in self.sources:
+                    return self.trace
+                return None
             if not self.hit and filename(code.co_filename) == self.source:
                 return self.trace
             return None
@@ -80,9 +86,15 @@ class Observation(unittest.TestResult):
             event == "line"
             and not self.hit
             and getattr(self, "body", None) is not None
-            and frame.f_lineno == self.line
-            and filename(code.co_filename) == self.source
+            and (self.line is None or frame.f_lineno == self.line)
+            and (self.line is None or filename(code.co_filename) == self.source)
         ):
+            if self.line is None:
+                # Selection only counts visits before the direct assertion.
+                path = self.sources.get(filename(code.co_filename))
+                if path and len(self.events) == 1:
+                    self.covered.add((path, frame.f_lineno))
+                return self.trace
             self.hit = True
             self.events.append(
                 ["line", self.line, hashlib.sha256(Path(self.source).read_bytes()).hexdigest()]
@@ -151,6 +163,8 @@ def main():
         suite = unittest.defaultTestLoader.loadTestsFromNames(request["command"][3:])
         suite.run(result)
         facts = result.receipt()
+        if request["line"] is None:
+            facts["covered"] = sorted(result.covered)
     except BaseException:
         traceback.print_exc()
         return 2

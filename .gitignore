@@ -15,3 +15,4 @@ evidence*/
 *.whl
 *.tar.gz
 *.zip
+faultwitness-report/

@@ -71,7 +71,7 @@ def environment(home):
     return env
 
 
-def run_process(work, request):
+def run_process(work, request, stop=None):
     home = work.parent / "home"
     home.mkdir()
     log = work.parent / "worker.log"
@@ -81,7 +81,11 @@ def run_process(work, request):
     error = None
     # The base interpreter avoids the Windows venv launcher creating a
     # grandchild before job assignment. No site packages are loaded.
-    argv = [sys._base_executable, *request["flags"], str(Path(__file__).with_name("worker.py"))]
+    argv = [
+        sys._base_executable,
+        *request["flags"],
+        str(Path(__file__).with_name("native.py" if "adapter" in request else "worker.py")),
+    ]
     try:
         with (
             log.open("xb") as stream,
@@ -93,6 +97,9 @@ def run_process(work, request):
                 stdout=stream,
                 stderr=subprocess.STDOUT,
                 start_new_session=os.name != "nt",
+                # Only the coordinator handles console cancellation. Otherwise an
+                # interrupted child can look like a completed abnormal exit.
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
             ) as process,
         ):
             close_job = None
@@ -100,7 +107,21 @@ def run_process(work, request):
                 if os.name == "nt":
                     close_job = windows_job(process)
                 # The worker waits for this request before importing project code.
-                process.communicate(encode(request), timeout=request["timeout"])
+                payload = encode(request)
+                deadline = time.monotonic() + request["timeout"]
+                while True:
+                    if stop is not None and stop.is_set():
+                        raise InterruptedError("scan interrupted")
+                    remaining = deadline - time.monotonic()
+                    try:
+                        process.communicate(
+                            payload, timeout=min(remaining, 0.25) if stop else remaining
+                        )
+                        break
+                    except subprocess.TimeoutExpired:
+                        if time.monotonic() >= deadline:
+                            raise
+                        payload = None
                 code = process.returncode
             except subprocess.TimeoutExpired:
                 timed_out = True

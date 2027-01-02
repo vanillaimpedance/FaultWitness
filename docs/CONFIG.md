@@ -1,4 +1,6 @@
-# Writing a plan
+# Writing a schema 1 plan
+
+These restrictions cover manual run and generate. For automatic scan see [protocol 2](SCAN.md).
 
 Start in the parent directory of the project. Set `--config` relative to the project. Select a new `--out` outside it, with an existing parent. All CLI paths are local and relative to the current directory except `--config`. The project itself must be a named subdirectory. Directory names can contain spaces and Unicode. Use `/` in JSON. Absolute paths, parent traversal, Windows device paths and links are refused.
 

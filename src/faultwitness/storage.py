@@ -13,6 +13,11 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def compact(value):
+    """Canonical representation for scan checkpoints and equality checks."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
 def encode(value):
     return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
 

@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -60,7 +61,7 @@ def schedule(run):
     """Regenerate every expected request from the frozen source, in plan order."""
     fields(run, "meta run_id config raw files hashes case label")
     current = metadata()
-    compatible = (current, dict(current, version="0.1.0"))
+    compatible = (current, *(dict(current, version=v) for v in ("0.1.0", "0.1.1", "1.0.0rc2")))
     require(
         any(encode(run["meta"]) == encode(meta) for meta in compatible)
         and re.fullmatch("[0-9a-f]{32}", run["run_id"]),
@@ -126,15 +127,27 @@ def scratch(out):
     finally:
         # Never clean up a directory substituted by a test, even under the
         # same name. An interrupted or unsafe run has no completion index.
-        inspect_path(out, True)
-        inspect_path(directory, True)
-        require(
-            os.path.samestat(owner, out.stat())
-            and os.path.samestat(identity, directory.lstat())
-            and directory.resolve().parent == out.resolve(),
-            "scratch root changed",
-        )
-        shutil.rmtree(directory)
+        # Windows can keep a directory handle briefly after process termination.
+        # Retry only sharing violations, revalidating ownership before each attempt.
+        deadline = time.monotonic() + 5
+        delay = 0.02
+        while True:
+            inspect_path(out, True)
+            inspect_path(directory, True)
+            require(
+                os.path.samestat(owner, out.stat())
+                and os.path.samestat(identity, directory.lstat())
+                and directory.resolve().parent == out.resolve(),
+                "scratch root changed",
+            )
+            try:
+                shutil.rmtree(directory)
+                break
+            except OSError as exc:
+                if getattr(exc, "winerror", None) != 32 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(delay)
+                delay = min(delay * 2, 0.25)
 
 
 def execute(out, request, inputs):
@@ -169,17 +182,20 @@ def replay(run, fetch):
     return summarize(run["run_id"], rows)
 
 
-def run_project(project, config, output, case_id=None, label=None):
+def run_project(project, config, output, case_id=None, label=None, *, scan_inputs=None):
     root, out = location(project), location(output, new=True)
     require(
         not out.parent.resolve().is_relative_to(root.resolve()) and out != root,
         "output must be outside project",
     )
     require(relative(config).endswith(".json"), "choose a relative .json plan")
-    raw = read_text(root, config)
+    config_root = root if scan_inputs is None else out.parent
+    raw = read_text(config_root, config)
     plan = parse(raw)
     selected(plan, case_id, label)
     files = capture(root, plan["files"])
+    if scan_inputs is not None:
+        require((files, raw) == scan_inputs, "scan inputs changed before execution")
     hashes = manifest({**files, config: raw})
     run = {
         "meta": metadata(),
@@ -205,7 +221,7 @@ def run_project(project, config, output, case_id=None, label=None):
 
     save("run.json", encode(run))
     report = replay(run, collect)
-    final = manifest(capture(root, hashes))
+    final = manifest({**capture(root, files), config: read_text(config_root, config)})
     require(final == hashes, "original inputs changed during run")
     save("original.json", encode({"run_id": run["run_id"], "hashes": final}))
     save("report.json", encode(report))
@@ -215,7 +231,8 @@ def run_project(project, config, output, case_id=None, label=None):
 
 
 def verify(output):
-    root = location(output)
+    from .project import local_path
+    root = local_path(output)
     names = {path.name for path in root.iterdir()}
     index = decode(inside(root, "SHA256.json").read_bytes())
     require(

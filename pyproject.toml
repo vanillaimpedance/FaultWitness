@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "faultwitness"
-version = "0.1.1"
-description = "Check whether a specific unittest assertion catches a named fault"
+version = "0.2.0b1"
+description = "Local mutation testing for unittest and pytest with offline evidence"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

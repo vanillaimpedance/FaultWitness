@@ -17,7 +17,9 @@ class Integrity(Workspace):
     def test_compatible_bundle_versions(self):
         self.expect("CAUGHT")
         run = read(self.out / "run.json")
-        self.assertEqual(run["meta"]["version"], "0.1.1")
+        from faultwitness import __version__
+        self.assertEqual(run["meta"]["version"], __version__)
+        run["meta"]["version"] = "0.1.1"
         self.assertEqual(len(list(schedule(run))), 1)
         run["meta"]["version"] = "0.1.0"
         self.assertEqual(len(list(schedule(run))), 1)

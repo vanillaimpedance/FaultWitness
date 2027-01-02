@@ -8,21 +8,22 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ['3.11', '3.14']
+        python: ['3.11', '3.12', '3.13', '3.14']
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip wheel --no-deps . --wheel-dir dist
-      - run: python -m pip install --no-index --no-deps dist/faultwitness-0.1.1-py3-none-any.whl
+      - run: python -m pip install pytest
+      - run: python -m pip install --no-index --no-deps dist/faultwitness-0.2.0b1-py3-none-any.whl
       - run: faultwitness --help
       - run: python -m unittest discover -s tests -v
       - run: python experiments/self_check.py
@@ -30,3 +31,5 @@ jobs:
       - run: faultwitness run demo --config plan.json --label strong --out evidence
       - run: faultwitness verify evidence
       - run: faultwitness report evidence --json
+      - run: python experiments/acceptance.py results
+      - run: python experiments/cli_smoke.py smoke

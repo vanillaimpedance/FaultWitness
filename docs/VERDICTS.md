@@ -1,4 +1,6 @@
-# Reading a verdict
+# Reading a schema 1 verdict
+
+For project-level scan results and migration see [protocol 2](SCAN.md).
 
 A unit of measurement is one case and one check label. Two complete rounds must agree. Each round uses three fresh projects and interpreters, in order.
 
